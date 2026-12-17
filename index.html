@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Italiano</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --fondo: #fbfbf9;
+    --texto: #1b1b1a;
+    --suave: #8b8b85;
+    --linea: #e7e7e2;
+    --verde: #2e7d4f;
+    --verde-fondo: #e8f1eb;
+    --rojo: #b5433a;
+    --rojo-fondo: #f7e8e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #121212;
+      --texto: #ececea;
+      --suave: #80807b;
+      --linea: #2b2b2a;
+      --verde: #6fbf90;
+      --verde-fondo: #1b2a20;
+      --rojo: #e0837a;
+      --rojo-fondo: #301e1c;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  .pantalla {
+    max-width: 520px;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: calc(16px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom));
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled { opacity: .3; cursor: default; }
+  .principal {
+    width: 100%;
+    height: 60px;
+    border-radius: 16px;
+    background: var(--texto);
+    color: var(--fondo);
+    font-size: 17px;
+    font-weight: 500;
+  }
+  .secundario {
+    width: 100%;
+    height: 48px;
+    color: var(--suave);
+    font-size: 15px;
+  }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  h1 {
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: -.02em;
+    margin: 28px 0;
+  }
+
+  /* Inicio */
+  .fila-titulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--suave);
+    font-size: 12px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    min-height: 36px;
+  }
+  .fila-titulo button { font-size: 13px; padding: 10px 0 10px 16px; }
+  .lista {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 58px;
+    border-bottom: 1px solid var(--linea);
+    cursor: pointer;
+  }
+  .lista input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--suave);
+    border-radius: 50%;
+    display: grid;
+    place-content: center;
+    flex-shrink: 0;
+  }
+  .lista input:checked { background: var(--texto); border-color: var(--texto); }
+  .lista input:checked::after {
+    content: "";
+    width: 5px;
+    height: 10px;
+    border: solid var(--fondo);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+  .lista .nombre { flex: 1; font-size: 17px; }
+  .lista .num { color: var(--suave); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .lista.error { cursor: default; }
+  .lista.error .num { color: var(--rojo); font-size: 12px; text-align: right; }
+  .orden {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px;
+    border: 1px solid var(--linea);
+    border-radius: 14px;
+    margin: 16px 0 12px;
+  }
+  .orden button { height: 40px; border-radius: 10px; color: var(--suave); font-size: 15px; }
+  .orden button.activo { background: var(--linea); color: var(--texto); }
+  .pendiente {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    padding: 16px;
+    margin-bottom: 24px;
+    border: 1px solid var(--linea);
+    border-radius: 14px;
+    font-size: 15px;
+  }
+
+  /* Sesión */
+  .barra-superior {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .icono {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    color: var(--suave);
+  }
+  .icono:first-child { margin-left: -12px; }
+  .contador { font-size: 14px; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .der { display: flex; align-items: center; gap: 4px; }
+  .der .icono { margin-right: -10px; }
+  .der .contador { margin-right: 8px; }
+  .progreso {
+    height: 3px;
+    background: var(--linea);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progreso div {
+    height: 100%;
+    background: var(--texto);
+    transition: width .3s ease;
+  }
+  .tarjeta {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    padding: 20px 0;
+  }
+  .tarjeta > div { margin: auto 0; }
+  .etiqueta {
+    color: var(--suave);
+    font-size: 12px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .es { font-size: 28px; line-height: 1.35; letter-spacing: -.01em; }
+  .respuesta { visibility: hidden; }
+  .respuesta.visible { visibility: visible; animation: aparece .25s ease; }
+  @keyframes aparece { from { opacity: 0; transform: translateY(4px); } }
+  .respuesta hr {
+    width: 32px;
+    border: 0;
+    border-top: 1px solid var(--linea);
+    margin: 32px auto;
+  }
+  .it { font-size: 28px; line-height: 1.35; letter-spacing: -.01em; font-weight: 500; }
+  .audio-btn {
+    width: 52px;
+    height: 52px;
+    margin: 24px auto 0;
+    border: 1px solid var(--linea);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+  .aviso { color: var(--rojo); font-size: 12px; margin-top: 10px; min-height: 16px; overflow-wrap: anywhere; }
+  .valorar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .valorar button {
+    height: 60px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+  }
+  .mal  { background: var(--rojo-fondo);  color: var(--rojo) !important; }
+  .bien { background: var(--verde-fondo); color: var(--verde) !important; }
+
+  /* Resumen */
+  .resumen-texto { color: var(--suave); margin: -16px 0 24px; }
+  .fallo { padding: 14px 0; border-bottom: 1px solid var(--linea); }
+  .fallo p:first-child { color: var(--suave); font-size: 14px; margin-bottom: 4px; }
+  .acciones { padding-top: 14px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<section class="pantalla" id="inicio">
+  <h1>Italiano</h1>
+  <div class="scroll">
+    <button class="pendiente" id="continuar" hidden>
+      <span>Continuar sesión</span><span class="contador" id="continuar-num"></span>
+    </button>
+    <div class="fila-titulo">
+      <span>Listas</span>
+      <button id="todas">Seleccionar todas</button>
+    </div>
+    <div id="listas"><p class="resumen-texto" style="margin-top:12px">Cargando…</p></div>
+  </div>
+  <div class="orden">
+    <button data-orden="aleatorio">Aleatorio</button>
+    <button data-orden="predefinido">En orden</button>
+  </div>
+  <button class="principal" id="empezar" disabled>Empezar</button>
+</section>
+
+<section class="pantalla" id="sesion" hidden>
+  <div class="barra-superior">
+    <button class="icono" id="salir" aria-label="Salir">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="der">
+      <span class="contador" id="contador"></span>
+      <button class="icono" id="deshacer" aria-label="Deshacer">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="progreso"><div id="barra"></div></div>
+  <div class="tarjeta">
+    <div>
+      <p class="etiqueta" id="etiqueta"></p>
+      <p class="es" id="es"></p>
+      <div class="respuesta" id="respuesta">
+        <hr>
+        <p class="it" id="it" lang="it"></p>
+        <button class="audio-btn" id="repetir" aria-label="Repetir audio">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </button>
+        <p class="aviso" id="aviso"></p>
+      </div>
+    </div>
+  </div>
+  <button class="principal" id="resolver">Resolver</button>
+  <div class="valorar" id="valorar" hidden>
+    <button class="mal" id="mal" aria-label="Mal">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <button class="bien" id="bien" aria-label="Bien">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg>
+    </button>
+  </div>
+</section>
+
+<section class="pantalla" id="final" hidden>
+  <h1>Sesión completada</h1>
+  <p class="resumen-texto" id="resumen"></p>
+  <div class="scroll" id="fallos"></div>
+  <div class="acciones">
+    <button class="principal" id="repasar">Repasar las falladas</button>
+    <button class="secundario" id="deshacer-final">Deshacer la última</button>
+    <button class="secundario" id="volver">Volver al inicio</button>
+  </div>
+</section>
+
+<script>
+// ─────────────────────────────────────────────
+//  TUS LISTAS
+//  Para añadir una, escribe aquí su nombre. Ejemplo: ["essere", "avere", "fare"]
+//  El nombre debe coincidir con  listas/NOMBRE.xlsx  y con  audio/NOMBRE/
+// ─────────────────────────────────────────────
+const LISTAS = ["essere"];
+
+
+const $ = id => document.getElementById(id);
+const CLAVE_SESION = "italiano-sesion";
+const CLAVE_ORDEN = "italiano-orden";
+const datos = {};
+const audio = new Audio();
+let s = null; // sesión actual
+let orden = leer(CLAVE_ORDEN) || "aleatorio";
+
+function leer(clave) {
+  try { return JSON.parse(localStorage.getItem(clave)); } catch { return null; }
+}
+function escribir(clave, valor) {
+  try {
+    if (valor === null) localStorage.removeItem(clave);
+    else localStorage.setItem(clave, JSON.stringify(valor));
+  } catch {}
+}
+function guardar() { escribir(CLAVE_SESION, s); }
+
+function mostrar(id) {
+  ["inicio", "sesion", "final"].forEach(p => $(p).hidden = p !== id);
+}
+
+// ── Cargar los xlsx ──
+async function cargarLista(nombre) {
+  const r = await fetch(`listas/${encodeURIComponent(nombre)}.xlsx`, { cache: "no-cache" });
+  if (!r.ok) throw new Error(`No encuentro listas/${nombre}.xlsx`);
+  if (!window.XLSX) throw new Error("No se ha cargado el lector de xlsx (¿sin conexión?)");
+  const libro = XLSX.read(await r.arrayBuffer());
+  const filas = XLSX.utils.sheet_to_json(libro.Sheets[libro.SheetNames[0]], { header: 1, defval: "" });
+  const limpio = v => String(v).trim().normalize("NFC");
+  const i = filas.findIndex(f => f.map(c => limpio(c).toLowerCase()).includes("italiano"));
+  if (i < 0) throw new Error("Falta la columna Italiano");
+  const cab = filas[i].map(c => limpio(c).toLowerCase());
+  const col = n => cab.indexOf(n);
+  const [es, it, au, fo] = ["español", "italiano", "audio", "forma"].map(col);
+  if (es < 0 || au < 0) throw new Error("Falta la columna Español o Audio");
+  return filas.slice(i + 1)
+    .filter(f => limpio(f[es] ?? "") && limpio(f[it] ?? ""))
+    .map(f => ({
+      es: limpio(f[es]),
+      it: limpio(f[it]),
+      forma: fo < 0 ? "" : limpio(f[fo] ?? ""),
+      lista: nombre,
+      audio: limpio(f[au] ?? "")
+    }));
+}
+
+async function cargarTodo() {
+  const res = await Promise.allSettled(LISTAS.map(cargarLista));
+  const caja = $("listas");
+  caja.textContent = "";
+  res.forEach((r, i) => {
+    const nombre = LISTAS[i];
+    const fila = document.createElement("label");
+    fila.className = "lista";
+    const n = document.createElement("span");
+    n.className = "nombre";
+    n.textContent = nombre;
+    const num = document.createElement("span");
+    num.className = "num";
+    if (r.status === "fulfilled") {
+      datos[nombre] = r.value;
+      const c = document.createElement("input");
+      c.type = "checkbox";
+      c.value = nombre;
+      c.onchange = actualizarInicio;
+      num.textContent = r.value.length;
+      fila.append(c, n, num);
+    } else {
+      fila.classList.add("error");
+      num.textContent = r.reason.message;
+      fila.append(n, num);
+    }
+    caja.append(fila);
+  });
+  actualizarInicio();
+}
+
+// ── Inicio ──
+const marcadas = () => [...document.querySelectorAll("#listas input:checked")].map(c => c.value);
+
+function actualizarInicio() {
+  const total = marcadas().reduce((t, n) => t + datos[n].length, 0);
+  $("empezar").disabled = !total;
+  $("empezar").textContent = total ? `Empezar · ${total}` : "Empezar";
+  const cajas = [...document.querySelectorAll("#listas input")];
+  $("todas").textContent = cajas.length && cajas.every(c => c.checked) ? "Quitar todas" : "Seleccionar todas";
+  document.querySelectorAll("[data-orden]").forEach(b =>
+    b.classList.toggle("activo", b.dataset.orden === orden));
+  const pendiente = s && s.cola.length;
+  $("continuar").hidden = !pendiente;
+  if (pendiente) $("continuar-num").textContent = `${s.total - s.cola.length}/${s.total}`;
+}
+
+function barajar(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ── Sesión ──
+function iniciar(cartas) {
+  const cola = cartas.map((_, i) => i);
+  if (orden === "aleatorio") barajar(cola);
+  s = { cartas, cola, falladas: [], total: cartas.length, historial: [], revelada: false };
+  guardar();
+  pintar();
+}
+
+function pintar() {
+  if (!s.cola.length) return terminar();
+  mostrar("sesion");
+  const c = s.cartas[s.cola[0]];
+  const hechas = s.total - s.cola.length;
+  $("contador").textContent = `${hechas}/${s.total}`;
+  $("barra").style.width = `${hechas / s.total * 100}%`;
+  $("etiqueta").textContent = c.forma ? `${c.lista} · ${c.forma}` : c.lista;
+  $("es").textContent = c.es;
+  $("it").textContent = c.it;
+  $("aviso").textContent = "";
+  $("respuesta").classList.toggle("visible", s.revelada);
+  $("resolver").hidden = s.revelada;
+  $("valorar").hidden = !s.revelada;
+  $("deshacer").disabled = !s.historial.length;
+}
+
+function sonar() {
+  const c = s.cartas[s.cola[0]];
+  const ruta = ["audio", c.lista, c.audio].map(encodeURIComponent).join("/");
+  $("aviso").textContent = "";
+  audio.src = ruta;
+  audio.play().catch(e => {
+    if (e.name === "AbortError") return;
+    $("aviso").textContent = `No se puede reproducir audio/${c.lista}/${c.audio}`;
+  });
+}
+
+function resolver() {
+  if (s.revelada) return;
+  s.revelada = true;
+  guardar();
+  pintar();
+  sonar();
+}
+
+function valorar(bien) {
+  if (!s.revelada) return;
+  audio.pause();
+  s.historial.push({ cola: [...s.cola], falladas: [...s.falladas] });
+  if (s.historial.length > 30) s.historial.shift();
+  const id = s.cola.shift();
+  if (!bien) {
+    s.cola.push(id);
+    if (!s.falladas.includes(id)) s.falladas.push(id);
+  }
+  s.revelada = false;
+  guardar();
+  pintar();
+}
+
+function deshacer() {
+  const previo = s && s.historial.pop();
+  if (!previo) return;
+  audio.pause();
+  Object.assign(s, previo, { revelada: true });
+  guardar();
+  pintar();
+}
+
+function terminar() {
+  mostrar("final");
+  const f = s.falladas.length;
+  $("resumen").textContent = `${s.total} ${s.total === 1 ? "frase" : "frases"} · ` +
+    (f ? `${f} ${f === 1 ? "fallada" : "falladas"} alguna vez` : "ningún fallo");
+  $("repasar").hidden = !f;
+  const caja = $("fallos");
+  caja.textContent = "";
+  s.falladas.forEach(id => {
+    const d = document.createElement("div");
+    d.className = "fallo";
+    const a = document.createElement("p"), b = document.createElement("p");
+    a.textContent = s.cartas[id].es;
+    b.textContent = s.cartas[id].it;
+    d.append(a, b);
+    caja.append(d);
+  });
+}
+
+function irAInicio() {
+  audio.pause();
+  if (s && !s.cola.length) { s = null; escribir(CLAVE_SESION, null); }
+  mostrar("inicio");
+  actualizarInicio();
+}
+
+// ── Eventos ──
+$("empezar").onclick = () => {
+  if (s && s.cola.length && !confirm("Tienes una sesión a medias. ¿Descartarla y empezar otra?")) return;
+  iniciar(marcadas().flatMap(n => datos[n]));
+};
+$("continuar").onclick = pintar;
+$("todas").onclick = () => {
+  const cajas = [...document.querySelectorAll("#listas input")];
+  const marcar = !cajas.every(c => c.checked);
+  cajas.forEach(c => c.checked = marcar);
+  actualizarInicio();
+};
+document.querySelectorAll("[data-orden]").forEach(b => b.onclick = () => {
+  orden = b.dataset.orden;
+  escribir(CLAVE_ORDEN, orden);
+  actualizarInicio();
+});
+$("salir").onclick = irAInicio;
+$("volver").onclick = irAInicio;
+$("resolver").onclick = resolver;
+$("repetir").onclick = sonar;
+$("bien").onclick = () => valorar(true);
+$("mal").onclick = () => valorar(false);
+$("deshacer").onclick = deshacer;
+$("deshacer-final").onclick = deshacer;
+$("repasar").onclick = () => iniciar(s.falladas.map(id => s.cartas[id]));
+
+document.addEventListener("keydown", e => {
+  if ($("sesion").hidden || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const acciones = {
+    " ": resolver,
+    "ArrowRight": () => valorar(true),
+    "ArrowLeft": () => valorar(false),
+    "r": () => s.revelada && sonar(),
+    "Backspace": deshacer
+  };
+  const accion = acciones[e.key];
+  if (!accion) return;
+  e.preventDefault();
+  document.activeElement?.blur();
+  accion();
+});
+
+s = leer(CLAVE_SESION);
+if (s && !(Array.isArray(s.cola) && s.cola.length && Array.isArray(s.cartas))) s = null;
+actualizarInicio();
+cargarTodo();
+</script>
+</body>
+</html>
